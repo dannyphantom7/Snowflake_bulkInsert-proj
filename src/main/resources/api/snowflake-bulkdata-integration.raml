@@ -1,0 +1,41 @@
+#%RAML 1.0
+title: snowflake-bulkdata-integration
+baseUri: /api
+version: 1.0.0
+
+/hospitals:
+  displayName: Hospital
+  description: Creates Hospital Names/localities
+
+  post:
+    description: Import Hospital csv into Snowflake
+    body:
+      multipart/form-data:
+        properties:
+          files:
+            type: file
+            fileTypes: ["text/csv"]
+    responses:
+      200:
+        body:
+          application/json:
+            example:
+              {
+                "success": "true",
+                "payload": "payload"
+              }
+      400:
+        body:
+          application/json:
+            example:
+              {
+                "success": "fail",
+                "error": 400,
+                "typeOferror": "BadRequest" 
+              }
+
+
+    
+  
+    
+  

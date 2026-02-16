@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:snowflake="http://www.mulesoft.org/schema/mule/snowflake" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/snowflake http://www.mulesoft.org/schema/mule/snowflake/current/mule-snowflake.xsd">
+	<configuration-properties doc:name="Configuration properties" doc:id="5fe6470a-b4a4-4e07-ab8f-77ab2b64254e" file="config.yaml" />
+	<snowflake:snowflake-config name="Snowflake_Config" doc:name="Snowflake Config" doc:id="a06268d8-b290-4980-94e5-7f640e29f456" >
+		<snowflake:snowflake-connection accountName="${snowflake.accountName}" warehouse="${snowflake.warehouse}" database="${snowflake.database}" schema="${snowflake.schema}" user="${snowflake.user}" password="${snowflake.password}" role="${snowflake.role}"/>
+	</snowflake:snowflake-config>
+	<flow name="data-populationFlow" doc:id="08ba090e-43c5-493a-8044-06e34dd89a75" >
+		<ee:transform doc:name="Transform Message" doc:id="cd7f4f27-279d-4039-80d5-b4669edb2311" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload.parts.files.content]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<snowflake:bulk-insert doc:name="Bulk insert" doc:id="751177ca-c9cb-48d5-ba64-a169fe771417" config-ref="Snowflake_Config">
+			<snowflake:sql ><![CDATA[INSERT INTO DATA_MIGRATION_POC.PUBLIC.HOSPITAL_STAGE
+(
+  hospital_id,
+  hospital_name,
+  street_name,
+  city,
+  state,
+  zipcode,
+  hospital_type,
+  bed_count
+)
+VALUES
+(
+  :hospital_id,
+  :hospital_name,
+  :street_name,
+  :city,
+  :state,
+  :zipcode,
+  :hospital_type,
+  :bed_count
+)
+]]></snowflake:sql>
+		</snowflake:bulk-insert>
+		<snowflake:execute-script doc:name="Merge" doc:id="8dbb9371-b2ed-4100-b527-b04115b74e1b" config-ref="Snowflake_Config">
+			<snowflake:sql ><![CDATA[MERGE INTO DATA_MIGRATION_POC.PUBLIC.HOSPITAL_MAIN m
+USING DATA_MIGRATION_POC.PUBLIC.HOSPITAL_STAGE s
+ON m.hospital_id = s.hospital_id
+
+WHEN MATCHED THEN UPDATE SET
+  m.hospital_name  = s.hospital_name,
+  m.street_name    = s.street_name,
+  m.city           = s.city,
+  m.state          = s.state,
+  m.zipcode        = s.zipcode,
+  m.hospital_type  = s.hospital_type,
+  m.bed_count      = s.bed_count,
+  m.error          = s.error,
+  m.id             = s.id
+
+WHEN NOT MATCHED THEN INSERT
+(
+  hospital_id,
+  hospital_name,
+  street_name,
+  city,
+  state,
+  zipcode,
+  hospital_type,
+  bed_count,
+  error,
+  id
+)
+VALUES
+(
+  s.hospital_id,
+  s.hospital_name,
+  s.street_name,
+  s.city,
+  s.state,
+  s.zipcode,
+  s.hospital_type,
+  s.bed_count,
+  s.error,
+  s.id
+);
+]]></snowflake:sql>
+		</snowflake:execute-script>
+		<!-- [STUDIO:"Execute script"]<snowflake:execute-script doc:name="Execute script" doc:id="597ee5c8-a234-4790-a2b2-cb94a7613323" config-ref="Snowflake_Config">
+			<snowflake:sql ><![CDATA[TRUNCATE TABLE DATA_MIGRATION_POC.PUBLIC.HOSPITAL_STAGE;
+&#93;&#93;></snowflake:sql>
+		</snowflake:execute-script> [STUDIO] -->
+		<logger level="INFO" doc:name="Logger" doc:id="67410847-f958-4823-a631-f058469c353b" />
+	</flow>
+</mule>

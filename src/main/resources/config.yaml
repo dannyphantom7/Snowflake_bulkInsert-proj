@@ -1,0 +1,20 @@
+http:
+  listener:
+    host: "0.0.0.0"
+    port: "8081"
+
+
+salesforce:
+  username: "dhruv.sharma.459ad3316992@agentforce.com"
+  password: "Sales_Force0713!!UGmkZwMctlU3tBzyjelNChIU"
+  url: "https://orgfarm-99498f9921-dev-ed.develop.my.salesforce.com/services/Soap/u/63.0"
+
+  
+snowflake:
+  accountName: "KYIEEJZ-CIB41252"
+  warehouse: "COMPUTE_WH"
+  database: "INTEGRATION_DB"
+  schema: "SALESFORCE"
+  user: "SHARMA0713"
+  role: "ACCOUNTADMIN"
+  password: "Snow_Flake0713!!"  
